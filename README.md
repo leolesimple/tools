@@ -5,6 +5,7 @@ Outils pour serveurs Debian et Ubuntu : sécurité, hébergement, supervision.
 | Outil | Rôle |
 |---|---|
 | [`ssh-notify`](./ssh-notify/) | Notification Discord à chaque connexion et déconnexion SSH |
+| [`server-baseline`](./server-baseline/) | Socle de sécurité d'un serveur neuf : SSH, UFW, mises à jour, CrowdSec |
 
 ## Sécurité
 
