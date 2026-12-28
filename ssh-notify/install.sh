@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Léo Lesimple
+# SPDX-License-Identifier: AGPL-3.0-only
+#
 # ssh-notify : notification Discord à chaque connexion et déconnexion SSH (Debian, Ubuntu)
 #   Installer ou mettre à jour : sudo bash install.sh
 #   Désinstaller               : sudo bash install.sh --uninstall

@@ -52,3 +52,7 @@ curl -fsSL https://raw.githubusercontent.com/leolesimple/tools/main/ssh-notify/i
 Les fichiers remplacés sont sauvegardés dans `/root/ssh-notify-backup/`. `curl` et `jq` sont installés s'ils manquent.
 
 Pour les adresses publiques, l'IP du client est envoyée à ip-api.com, en HTTP, afin d'obtenir la localisation.
+
+## Licence
+
+Script et documentation sous [AGPL-3.0](../LICENSE). La bannière est exclue : voir [LICENSE-ASSETS.md](../LICENSE-ASSETS.md).
