@@ -11,7 +11,9 @@ PAM_FILE=/etc/pam.d/sshd
 PAM_LINE="session optional pam_exec.so quiet $SCRIPT"
 BACKUP=/root/ssh-notify-backup
 
-die() { echo "Erreur : $*" >&2; exit 1; }
+info() { echo "[INFO] $*"; }
+ok() { echo "[OK] $*"; }
+die() { echo "[ERREUR] $*" >&2; exit 1; }
 
 backup() {
   install -d -m 700 "$BACKUP"
@@ -72,32 +74,34 @@ uninstall() {
     sed -i "\|$SCRIPT|d" "$PAM_FILE"
   fi
   rm -f "$SCRIPT"
-  echo "Désinstallé. Le webhook reste dans $WEBHOOK_FILE, un autre script peut l'utiliser."
+  info "Webhook conservé : $WEBHOOK_FILE"
+  ok "Désinstallation terminée."
 }
 
 main() {
-  [ "$(id -u)" -eq 0 ] || die "à lancer avec sudo."
-  [ -f "$PAM_FILE" ] || die "$PAM_FILE introuvable."
+  [ "$(id -u)" -eq 0 ] || die "Ce script doit être exécuté en root (sudo)."
+  [ -f "$PAM_FILE" ] || die "Fichier introuvable : $PAM_FILE"
   if [ "${1:-}" = "--uninstall" ]; then uninstall; return; fi
-  grep -qix 'usepam yes' <<<"$(/usr/sbin/sshd -T 2>/dev/null)" || die "UsePAM n'est pas actif dans sshd."
+  grep -qix 'usepam yes' <<<"$(/usr/sbin/sshd -T 2>/dev/null)" || die "UsePAM est désactivé dans la configuration de sshd."
 
   local missing=() c url code tmp
   for c in curl jq; do command -v "$c" >/dev/null || missing+=("$c"); done
   if [ ${#missing[@]} -gt 0 ]; then
+    info "Installation des dépendances : ${missing[*]}"
     apt-get update -qq </dev/null
     apt-get install -y -qq "${missing[@]}" </dev/null
   fi
 
   if [ -s "$WEBHOOK_FILE" ]; then
-    echo "Webhook déjà présent, conservé."
+    info "Webhook existant : $WEBHOOK_FILE"
     url=$(cat "$WEBHOOK_FILE")
   else
     # /dev/tty : la saisie marche même si le script arrive par un pipe
-    read -rsp "URL du webhook Discord (saisie masquée) : " url </dev/tty; echo
+    read -rsp "URL du webhook Discord : " url </dev/tty; echo
   fi
   [[ "$url" =~ ^https://discord\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$ ]] || die "URL de webhook invalide."
   code=$(printf 'url = "%s"\n' "$url" | curl -s -m 10 -o /dev/null -w '%{http_code}' -K - || true)
-  [ "$code" = 200 ] || die "Discord répond $code, webhook refusé ou injoignable."
+  [ "$code" = 200 ] || die "Webhook refusé ou injoignable (code HTTP $code)."
   [ -s "$WEBHOOK_FILE" ] || install -m 600 /dev/null "$WEBHOOK_FILE"
   chown root:root "$WEBHOOK_FILE"; chmod 600 "$WEBHOOK_FILE"
   printf '%s\n' "$url" > "$WEBHOOK_FILE"
@@ -107,18 +111,20 @@ main() {
   if [ -f "$SCRIPT" ] && ! cmp -s "$tmp" "$SCRIPT"; then backup "$SCRIPT"; fi
   install -m 755 -o root -g root "$tmp" "$SCRIPT"
   rm -f "$tmp"
+  info "Script installé : $SCRIPT"
 
   if grep -qE "^[[:space:]]*session.*pam_exec\.so.*$SCRIPT" "$PAM_FILE"; then
-    echo "Hook PAM déjà présent, conservé."
+    info "Hook PAM existant : $PAM_FILE"
   else
     backup "$PAM_FILE"
     printf '\n%s\n' "$PAM_LINE" >> "$PAM_FILE"
+    info "Hook PAM ajouté : $PAM_FILE"
   fi
 
   PAM_SERVICE=sshd PAM_TYPE=open_session PAM_USER=test-installation PAM_RHOST=127.0.0.1 "$SCRIPT"
   sleep 4
-  echo "Installé sur $(hostname). Un message de test (utilisateur « test-installation ») doit être arrivé sur Discord."
-  echo "Garde cette session ouverte et connecte-toi depuis un second terminal pour vérifier."
+  info "Notification de test envoyée."
+  ok "Installation terminée."
 }
 
 main "$@"
