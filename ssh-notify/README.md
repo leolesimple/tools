@@ -1,4 +1,4 @@
-![ssh-notify : une connexion SSH sur ton serveur, un message sur Discord](./assets/banner.png)
+![ssh-notify : une connexion SSH sur ton serveur, un message sur Discord](./assets/cover.png)
 
 # ssh-notify
 
