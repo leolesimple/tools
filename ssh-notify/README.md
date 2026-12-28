@@ -1,3 +1,5 @@
+![ssh-notify : une connexion SSH sur ton serveur, un message sur Discord](./assets/banner.png)
+
 # ssh-notify
 
 Envoie un message sur Discord à chaque connexion et déconnexion SSH réussie : serveur, utilisateur, IP, port, localisation et heure. Pour Debian et Ubuntu.
