@@ -12,4 +12,4 @@ Les scripts s'exécutent en root : les lire avant de les lancer. Marche à suivr
 
 ## Licence
 
-Code et documentation sous [AGPL-3.0](./LICENSE), fournis sans garantie. Les visuels sont exclus de cette licence : voir [LICENSE-ASSETS.md](./LICENSE-ASSETS.md).
+Code et documentation sous [AGPL-3.0](./LICENSE), fournis sans garantie. Les visuels sont exclus de cette licence : voir [VISUELS.md](./VISUELS.md).

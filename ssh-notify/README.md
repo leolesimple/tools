@@ -55,4 +55,4 @@ Pour les adresses publiques, l'IP du client est envoyée à ip-api.com, en HTTP,
 
 ## Licence
 
-Script et documentation sous [AGPL-3.0](../LICENSE). La bannière est exclue : voir [LICENSE-ASSETS.md](../LICENSE-ASSETS.md).
+Script et documentation sous [AGPL-3.0](../LICENSE). La bannière est exclue : voir [VISUELS.md](../VISUELS.md).
