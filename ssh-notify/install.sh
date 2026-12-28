@@ -13,7 +13,7 @@ BACKUP=/root/ssh-notify-backup
 
 info() { echo "[INFO] $*"; }
 ok() { echo "[OK] $*"; }
-die() { echo "[ERREUR] $*" >&2; exit 1; }
+die() { echo "[ERROR] $*" >&2; exit 1; }
 
 backup() {
   install -d -m 700 "$BACKUP"
@@ -74,34 +74,34 @@ uninstall() {
     sed -i "\|$SCRIPT|d" "$PAM_FILE"
   fi
   rm -f "$SCRIPT"
-  info "Webhook conservé : $WEBHOOK_FILE"
-  ok "Désinstallation terminée."
+  info "Webhook kept: $WEBHOOK_FILE"
+  ok "Uninstall complete."
 }
 
 main() {
-  [ "$(id -u)" -eq 0 ] || die "Ce script doit être exécuté en root (sudo)."
-  [ -f "$PAM_FILE" ] || die "Fichier introuvable : $PAM_FILE"
+  [ "$(id -u)" -eq 0 ] || die "This script must be run as root (sudo)."
+  [ -f "$PAM_FILE" ] || die "File not found: $PAM_FILE"
   if [ "${1:-}" = "--uninstall" ]; then uninstall; return; fi
-  grep -qix 'usepam yes' <<<"$(/usr/sbin/sshd -T 2>/dev/null)" || die "UsePAM est désactivé dans la configuration de sshd."
+  grep -qix 'usepam yes' <<<"$(/usr/sbin/sshd -T 2>/dev/null)" || die "UsePAM is disabled in the sshd configuration."
 
   local missing=() c url code tmp
   for c in curl jq; do command -v "$c" >/dev/null || missing+=("$c"); done
   if [ ${#missing[@]} -gt 0 ]; then
-    info "Installation des dépendances : ${missing[*]}"
+    info "Installing dependencies: ${missing[*]}"
     apt-get update -qq </dev/null
     apt-get install -y -qq "${missing[@]}" </dev/null
   fi
 
   if [ -s "$WEBHOOK_FILE" ]; then
-    info "Webhook existant : $WEBHOOK_FILE"
+    info "Existing webhook found: $WEBHOOK_FILE"
     url=$(cat "$WEBHOOK_FILE")
   else
     # /dev/tty : la saisie marche même si le script arrive par un pipe
-    read -rsp "URL du webhook Discord : " url </dev/tty; echo
+    read -rsp "Discord webhook URL: " url </dev/tty; echo
   fi
-  [[ "$url" =~ ^https://discord\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$ ]] || die "URL de webhook invalide."
+  [[ "$url" =~ ^https://discord\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$ ]] || die "Invalid webhook URL."
   code=$(printf 'url = "%s"\n' "$url" | curl -s -m 10 -o /dev/null -w '%{http_code}' -K - || true)
-  [ "$code" = 200 ] || die "Webhook refusé ou injoignable (code HTTP $code)."
+  [ "$code" = 200 ] || die "Webhook rejected or unreachable (HTTP $code)."
   [ -s "$WEBHOOK_FILE" ] || install -m 600 /dev/null "$WEBHOOK_FILE"
   chown root:root "$WEBHOOK_FILE"; chmod 600 "$WEBHOOK_FILE"
   printf '%s\n' "$url" > "$WEBHOOK_FILE"
@@ -111,20 +111,20 @@ main() {
   if [ -f "$SCRIPT" ] && ! cmp -s "$tmp" "$SCRIPT"; then backup "$SCRIPT"; fi
   install -m 755 -o root -g root "$tmp" "$SCRIPT"
   rm -f "$tmp"
-  info "Script installé : $SCRIPT"
+  info "Script installed: $SCRIPT"
 
   if grep -qE "^[[:space:]]*session.*pam_exec\.so.*$SCRIPT" "$PAM_FILE"; then
-    info "Hook PAM existant : $PAM_FILE"
+    info "Existing PAM hook found: $PAM_FILE"
   else
     backup "$PAM_FILE"
     printf '\n%s\n' "$PAM_LINE" >> "$PAM_FILE"
-    info "Hook PAM ajouté : $PAM_FILE"
+    info "PAM hook added: $PAM_FILE"
   fi
 
   PAM_SERVICE=sshd PAM_TYPE=open_session PAM_USER=test-installation PAM_RHOST=127.0.0.1 "$SCRIPT"
   sleep 4
-  info "Notification de test envoyée."
-  ok "Installation terminée."
+  info "Test notification sent."
+  ok "Installation complete."
 }
 
 main "$@"
