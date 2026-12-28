@@ -15,6 +15,24 @@ curl -fsSL https://raw.githubusercontent.com/leolesimple/tools/main/ssh-notify/i
 
 Un message de test arrive sur Discord. Garder la session ouverte et se connecter depuis un second terminal pour vérifier en vrai.
 
+## Comment ça marche
+
+```text
+Connexion SSH > sshd > PAM > ssh-discord-notify.sh > webhook > salon Discord
+```
+
+1. Quelqu'un se connecte. `sshd` passe la main à PAM (Pluggable Authentication Modules), qui gère l'ouverture de session.
+2. Une ligne dans `/etc/pam.d/sshd` dit à PAM de lancer le script à chaque ouverture et fermeture de session :
+
+```text
+session optional pam_exec.so quiet /usr/local/sbin/ssh-discord-notify.sh
+```
+
+3. PAM transmet au script l'utilisateur, l'adresse IP et le type d'événement (ouverture ou fermeture).
+4. Le script lit l'URL dans `/etc/ssh-discord-webhook`, cherche la localisation si l'IP est publique, puis envoie le message à Discord.
+
+L'envoi se fait en arrière-plan, et `optional` ignore les échecs : si Discord est en panne, la connexion SSH fonctionne normalement.
+
 ## Désinstaller
 
 ```bash
